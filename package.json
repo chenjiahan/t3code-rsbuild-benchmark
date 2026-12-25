@@ -1,0 +1,25 @@
+{
+  "name": "t3code-rsbuild-benchmark",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=26.14.0"
+  },
+  "scripts": {
+    "setup:app": "node setup.mjs",
+    "build": "node run.mjs build",
+    "dev": "node server.mjs --dev",
+    "bench": "node run.mjs bench",
+    "smoke": "node smoke.mjs",
+    "start": "node server.mjs",
+    "smoke:dev": "node smoke.mjs --dev",
+    "build:vite": "node run.mjs vite",
+    "install:browser": "node upstream/apps/web/node_modules/playwright/cli.js install chromium"
+  },
+  "devDependencies": {
+    "@rsbuild/core": "2.3.10",
+    "@rsbuild/plugin-react": "2.1.1",
+    "@tailwindcss/postcss": "4.3.3"
+  }
+}
