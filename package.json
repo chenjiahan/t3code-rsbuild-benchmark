@@ -18,7 +18,7 @@
     "install:browser": "node upstream/apps/web/node_modules/playwright/cli.js install chromium"
   },
   "devDependencies": {
-    "@rsbuild/core": "2.3.10",
+    "@rsbuild/core": "2.4.0-rc.0",
     "@rsbuild/plugin-react": "2.1.1",
     "@tailwindcss/postcss": "4.3.3"
   }

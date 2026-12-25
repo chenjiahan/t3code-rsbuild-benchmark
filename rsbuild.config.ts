@@ -51,7 +51,6 @@ export default defineConfig({
   ],
   // zip.js's CJS entry probes Node's url module. Its ESM sibling targets browsers.
   resolve: { alias: { '@zip.js/zip.js/index-native.cjs$': '@zip.js/zip.js/index-native.js' } },
-  dev: { lazyCompilation: false },
   server: {
     setup({ action, server }) {
       if (action !== 'dev') return;
