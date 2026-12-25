@@ -38,6 +38,13 @@ await withServer(dev, async (origin, url) => {
     assert.ok(frames > 0, 'No T3 WebSocket messages');
     console.log('Paired, received WebSocket data, opened a scratch thread and settings.');
 
+    const response = await page.request.get(origin + '/third-party-licenses.json');
+    assert.equal(response.status(), 200);
+    const manifest = await response.json();
+    assert.equal(manifest.schemaVersion, 1);
+    assert.ok(manifest.entries.some((entry) => entry.name === 'react'));
+    console.log('Loaded the third-party license manifest.');
+
     if (!dev) {
       const assets = await readdir(resolve(import.meta.dirname, 'upstream/apps/web/dist/assets'));
       const worklet = assets.find((name) => /^pcm(?:Worklet)?-.*\.js$/.test(name));

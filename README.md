@@ -30,7 +30,7 @@ pnpm smoke
 pnpm smoke:dev
 ```
 
-The smoke test launches Chromium, pairs with the real server, checks WebSocket traffic, opens a scratch thread and settings, and visits the EPUB preview without a document. The production check also loads the audio worklet without recording. It fails on uncaught page errors or local HTTP error responses. It never submits a prompt.
+The smoke test launches Chromium, pairs with the real server, checks WebSocket traffic, opens a scratch thread and settings, checks the third-party license manifest, and visits the EPUB preview without a document. The production check also loads the audio worklet without recording. It fails on uncaught page errors or local HTTP error responses. It never submits a prompt.
 
 ## Benchmark
 
@@ -48,6 +48,7 @@ The two builds use the same checkout, HTML entries, app dependencies, React Comp
 ## Integration
 
 - [rsbuild.config.ts](rsbuild.config.ts) uses the upstream HTML templates, the Rspack plugins for TanStack Router and General Translation, React Compiler, Tailwind PostCSS and the upstream license generator. Both entries bundle workspace packages and third-party dependencies.
+- The dev server uses T3 Code’s middleware to generate `/third-party-licenses.json` on the first request and reuse it until the server restarts. Production builds also inspect bundled modules and emit the manifest as a static file.
 - [assets.cjs](assets.cjs) adapts the pinned source's PDF.js asset globs, HEIC decoder import, PCM worklet and font handling during compilation. PDF.js decoders retain their relative filenames. Recheck these adapters before changing the pinned revision.
 - [server.mjs](server.mjs) starts the original T3 server. Development proxies HTTP and WebSocket requests through the frontend origin. Production serves the built files directly.
 

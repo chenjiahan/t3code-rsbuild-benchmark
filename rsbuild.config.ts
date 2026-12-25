@@ -1,10 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
-import { defineConfig } from '@rsbuild/core';
+import { defineConfig, type RsbuildPluginAPI } from '@rsbuild/core';
 import { pluginReact } from '@rsbuild/plugin-react';
 import tailwind from '@tailwindcss/postcss';
-import { generateThirdPartyLicenseManifest } from './upstream/scripts/lib/third-party-licenses.ts';
+import {
+  generateThirdPartyLicenseManifest,
+  thirdPartyLicensesPlugin,
+} from './upstream/scripts/lib/third-party-licenses.ts';
 
 const web = resolve(import.meta.dirname, 'upstream/apps/web');
 const requireWeb = createRequire(resolve(web, 'package.json'));
@@ -15,23 +18,28 @@ const sourceMap = process.env.T3CODE_WEB_SOURCEMAP !== '0';
 const pdfVersion = requireWeb('pdfjs-dist/package.json').version;
 const loader = resolve(import.meta.dirname, 'assets.cjs');
 
+const licenseOptions = {
+  bundleName: 'web',
+  configFile: resolve(web, '../../third-party-licenses.config.json'),
+  packageManifests: ['web', 'server', 'desktop'].map((bundle) => ({
+    bundle,
+    path: resolve(web, '..', bundle, 'package.json'),
+  })),
+};
+
 export default defineConfig({
   plugins: [
     pluginReact({ reactCompiler: true }),
     {
       name: 't3-licenses',
-      setup(api) {
+      apply: 'build',
+      setup(api: RsbuildPluginAPI) {
         api.processAssets({ stage: 'additional' }, async ({ sources, compilation }) => {
           const manifest = await generateThirdPartyLicenseManifest({
-            bundleName: 'web',
+            ...licenseOptions,
             bundledModuleIds: Array.from(compilation.modules, (m) => m.nameForCondition()).filter(
               (id): id is string => !!id,
             ),
-            configFile: resolve(web, '../../third-party-licenses.config.json'),
-            packageManifests: ['web', 'server', 'desktop'].map((bundle) => ({
-              bundle,
-              path: resolve(web, '..', bundle, 'package.json'),
-            })),
           });
           compilation.emitAsset(
             'third-party-licenses.json',
@@ -45,6 +53,15 @@ export default defineConfig({
   resolve: { alias: { '@zip.js/zip.js/index-native.cjs$': '@zip.js/zip.js/index-native.js' } },
   dev: { lazyCompilation: false },
   server: {
+    setup({ action, server }) {
+      if (action !== 'dev') return;
+      // The pinned upstream hook only uses the Connect middleware API. It generates
+      // the manifest on the first request and shares it across rebuilds.
+      const configureServer = thirdPartyLicensesPlugin(licenseOptions).configureServer as (
+        devServer: Pick<typeof server, 'middlewares'>,
+      ) => void;
+      configureServer(server);
+    },
     host: '127.0.0.1',
     port: Number(process.env.WEB_PORT || 5733),
     strictPort: true,
